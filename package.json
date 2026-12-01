@@ -24,7 +24,7 @@
 	},
 	"dependencies": {
 		"fast-xml-parser": "5.12.1",
-		"hono": "4.13.20"
+		"hono": "4.13.21"
 	},
 	"type": "module"
 }
