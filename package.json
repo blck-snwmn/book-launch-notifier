@@ -14,13 +14,13 @@
 		"fmt:check": "oxfmt --check src/"
 	},
 	"devDependencies": {
-		"cf": "1.0.0-rc.6",
+		"cf": "1.0.0-rc.7",
 		"oxfmt": "0.81.0",
 		"oxlint": "1.96.0",
 		"oxlint-tsgolint": "7.0.2009",
 		"typescript": "7.0.2",
 		"vitest": "5.1.2",
-		"wrangler": "4.169.1"
+		"wrangler": "4.171.0"
 	},
 	"dependencies": {
 		"fast-xml-parser": "5.12.1",
