@@ -1,7 +1,5 @@
-import { setupNetwork } from "@msw/cloudflare";
 import { env } from "cloudflare:workers";
-import { http, HttpResponse } from "msw";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from ".";
 
 const FEED_URL = "https://books.test/feed.rdf";
@@ -14,11 +12,9 @@ type Item = {
 	expiration: number;
 };
 
-const network = setupNetwork();
-
-beforeAll(() => network.enable());
-afterEach(() => network.resetHandlers());
-afterAll(() => network.disable());
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 beforeEach(async () => {
 	const { keys } = await env.BOOK_LAUNCH.list();
@@ -46,6 +42,19 @@ function feed(items: { title: string; date: string; link: string }[]): string {
 	</rdf:RDF>`;
 }
 
+// Serves the RSS feed at FEED_URL and fails any other outbound request.
+function stubFeed(body: string) {
+	const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+		const url = new Request(input).url;
+		if (url !== FEED_URL) {
+			return new Response(`Unexpected request: ${url}`, { status: 500 });
+		}
+		return new Response(body, { headers: { "Content-Type": "application/rdf+xml" } });
+	});
+	vi.stubGlobal("fetch", fetchMock);
+	return fetchMock;
+}
+
 async function request(method: string, path: string): Promise<Response> {
 	return await worker.fetch(new Request(new URL(path, "https://worker.test"), { method }), {
 		...env,
@@ -57,16 +66,12 @@ describe("POST /items", () => {
 	it("saves only new, unexpired books to KV with an expiration", async () => {
 		const tomorrow = new Date(startOfTodayUtc() + DAY_MS).toISOString();
 		const threeDaysAgo = new Date(startOfTodayUtc() - 3 * DAY_MS).toISOString();
-		network.use(
-			http.get(FEED_URL, () =>
-				HttpResponse.text(
-					feed([
-						{ title: "New", date: tomorrow, link: "https://books.test/books/1?ref=rss" },
-						{ title: "Saved", date: tomorrow, link: "https://books.test/books/2" },
-						{ title: "Expired", date: threeDaysAgo, link: "https://books.test/books/3" },
-					]),
-				),
-			),
+		const fetchMock = stubFeed(
+			feed([
+				{ title: "New", date: tomorrow, link: "https://books.test/books/1?ref=rss" },
+				{ title: "Saved", date: tomorrow, link: "https://books.test/books/2" },
+				{ title: "Expired", date: threeDaysAgo, link: "https://books.test/books/3" },
+			]),
 		);
 		await env.BOOK_LAUNCH.put("/books/2", "{}");
 
@@ -79,6 +84,7 @@ describe("POST /items", () => {
 			link: "https://books.test/books/1",
 			expiration,
 		};
+		expect(fetchMock).toHaveBeenCalledOnce();
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual([expected]);
 
