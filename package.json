@@ -14,7 +14,7 @@
 		"fmt:check": "oxfmt --check src/"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "1.11.1",
+		"@cloudflare/vitest-plugin": "1.11.3",
 		"cf": "1.1.0",
 		"oxfmt": "0.83.0",
 		"oxlint": "1.98.0",
