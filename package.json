@@ -24,7 +24,7 @@
 		"wrangler": "4.177.0"
 	},
 	"dependencies": {
-		"fast-xml-parser": "5.12.1",
+		"fast-xml-parser": "5.12.2",
 		"hono": "5.0.5"
 	},
 	"type": "module"
